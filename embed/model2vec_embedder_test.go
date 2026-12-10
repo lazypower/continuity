@@ -1,8 +1,9 @@
-package engine
+package embed
 
 import (
 	"context"
 	"encoding/json"
+	"math"
 	"os"
 	"path/filepath"
 	"testing"
@@ -40,23 +41,23 @@ func loadParityFixture(t *testing.T) map[string]parityFixture {
 // only reads model.safetensors + tokenizer.json off disk. Those files are
 // ~32MB (int8-quantized safetensors) and ~1MB (tokenizer.json), far too large
 // to commit as a repo fixture, so rather than vendoring them into testdata/
-// this test reads them from the SAME default location the production code uses
-// (DefaultModel2VecDir(), i.e. ~/.continuity/models/potion-retrieval-32M/),
-// which can be overridden via CONTINUITY_MODEL2VEC_TEST_DIR for CI images that
-// pre-seed the model elsewhere. If the files are not present, the test SKIPS
-// (not fails) with instructions — it never silently passes without checking
-// parity, and it never requires network/python AT TEST TIME (only at
-// model-acquisition time, same as any other cached model asset).
+// this test reads them from the location continuity's own CLI downloads them
+// to (~/.continuity/models/potion-retrieval-32M/), which can be overridden via
+// CONTINUITY_MODEL2VEC_TEST_DIR for CI images that pre-seed the model
+// elsewhere. If the files are not present, the test SKIPS (not fails) with
+// instructions — it never silently passes without checking parity, and it
+// never requires network/python AT TEST TIME (only at model-acquisition time,
+// same as any other cached model asset).
 func model2vecTestModelDir(t *testing.T) string {
 	t.Helper()
 	if dir := os.Getenv("CONTINUITY_MODEL2VEC_TEST_DIR"); dir != "" {
 		return dir
 	}
-	dir, err := DefaultModel2VecDir()
+	home, err := os.UserHomeDir()
 	if err != nil {
-		t.Fatalf("resolve default model2vec dir: %v", err)
+		t.Fatalf("resolve home directory: %v", err)
 	}
-	return dir
+	return filepath.Join(home, ".continuity", "models", Model2VecModelName)
 }
 
 func loadTestEmbedder(t *testing.T) *Model2VecEmbedder {
@@ -110,7 +111,7 @@ func TestModel2VecParity(t *testing.T) {
 				return
 			}
 
-			sim := CosineSimilarity(gotVec, want.Vec)
+			sim := cosine(gotVec, want.Vec)
 			t.Logf("cosine similarity for %q = %.10f (delta from 1.0 = %.2e)", text, sim, 1.0-sim)
 			if sim < 0.9999 {
 				t.Fatalf("cosine similarity for %q = %.10f, want >= 0.9999", text, sim)
@@ -165,27 +166,13 @@ func safeTestName(s string) string {
 	return s
 }
 
-// TestModel2VecEmbedder_Model checks the identity string composition, which
-// is what flows into EmbedderIdentity/canonicalIdentity for vector identity
-// binding — this is a plain fixed string, so it's tested without needing the
-// model files at all.
+// TestModel2VecEmbedder_Model checks the model identifier, which callers
+// combine with Dimensions() to bind stored vectors to this embedder. It is a
+// plain fixed string, so it's tested without needing the model files at all.
 func TestModel2VecEmbedder_Model(t *testing.T) {
 	emb := &Model2VecEmbedder{dims: 512, modelName: Model2VecModelName}
 	if got, want := emb.Model(), "model2vec:potion-retrieval-32M"; got != want {
 		t.Errorf("Model() = %q, want %q", got, want)
-	}
-	if got, want := EmbedderIdentity(emb), "model2vec:potion-retrieval-32M:512"; got != want {
-		t.Errorf("EmbedderIdentity() = %q, want %q", got, want)
-	}
-}
-
-// TestModel2VecEmbedder_MatchThreshold pins that model2vec is treated as
-// semantic (defaultSimilarityThreshold), not lexical — MatchThreshold only
-// special-cases Model()=="hashtf".
-func TestModel2VecEmbedder_MatchThreshold(t *testing.T) {
-	emb := &Model2VecEmbedder{dims: 512, modelName: Model2VecModelName}
-	if got := MatchThreshold(emb); got != defaultSimilarityThreshold {
-		t.Errorf("MatchThreshold(model2vec) = %f, want defaultSimilarityThreshold %f", got, defaultSimilarityThreshold)
 	}
 }
 
@@ -210,4 +197,22 @@ func TestModel2VecEmbedder_DegenerateInput(t *testing.T) {
 			}
 		}
 	}
+}
+
+// cosine is the parity test's similarity measure; it does not assume either
+// vector is normalized.
+func cosine(a, b []float64) float64 {
+	if len(a) != len(b) || len(a) == 0 {
+		return 0
+	}
+	var dot, normA, normB float64
+	for i := range a {
+		dot += a[i] * b[i]
+		normA += a[i] * a[i]
+		normB += b[i] * b[i]
+	}
+	if normA == 0 || normB == 0 {
+		return 0
+	}
+	return dot / (math.Sqrt(normA) * math.Sqrt(normB))
 }

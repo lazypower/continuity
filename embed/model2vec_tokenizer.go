@@ -1,4 +1,4 @@
-package engine
+package embed
 
 import (
 	"encoding/json"
@@ -15,7 +15,7 @@ import (
 // tokenizer.json byte-for-byte. This is the "hard part" of model2vec support:
 // the embedding matrix is a plain lookup table, but getting the SAME token ids
 // as Python's tokenizer for arbitrary text requires reimplementing this
-// pipeline exactly. See internal/engine/testdata/model2vec/parity.json for
+// pipeline exactly. See embed/testdata/model2vec/parity.json for
 // the fixture this is checked against (real model2vec output).
 //
 // add_special_tokens=false throughout: model2vec's StaticModel.tokenize/encode
