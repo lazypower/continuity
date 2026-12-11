@@ -170,7 +170,7 @@ func (r TranscriptManifestResponse) Validate() error {
 	return nil
 }
 
-// HostsResponse lists every registered host.
+// HostsResponse lists every registered host except the caller.
 type HostsResponse struct {
 	Hosts []Host `json:"hosts"`
 }

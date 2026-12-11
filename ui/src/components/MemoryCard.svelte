@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onDestroy } from 'svelte';
-  import { categoryColors, type Category } from '../lib/types';
+  import { ago, categoryColors, type Category } from '../lib/types';
   import { pinMemory, unpinMemory } from '../lib/api';
 
   interface Props {
@@ -21,11 +21,15 @@
     showPin?: boolean;
     pinned?: boolean;
     onpinchange?: (uri: string, pinned: boolean) => void;
+    // Another host's memory from throughline: badge it with the host and when
+    // that host last checked in, and offer nothing that writes.
+    host?: string;
+    lastSeen?: string;
   }
 
   let {
     uri, category, l0_abstract, l1_overview, relevance, score, retracted,
-    showPin = false, pinned = false, onpinchange,
+    showPin = false, pinned = false, onpinchange, host, lastSeen,
   }: Props = $props();
 
   let pinBusy = $state(false);
@@ -150,6 +154,14 @@
               {score.toFixed(2)}
             </span>
           {/if}
+          {#if host}
+            <span
+              class="host-badge inline-block px-1.5 py-0.5 rounded text-[10px] font-mono"
+              title="{host}'s view, read-only. It may be stale, retracted there, or disagree with this host. Correct it by writing a local memory."
+            >
+              @{host} · seen {ago(lastSeen)}
+            </span>
+          {/if}
           <!--
             Retracted state rendering. The defensive markers + content
             suppression below are inert today: /api/tree filters retracted
@@ -181,7 +193,7 @@
         {/if}
       </div>
       <div class="card-actions flex items-center gap-1.5 shrink-0">
-        {#if showPin && !retracted}
+        {#if showPin && !retracted && !host}
           <button
             type="button"
             class="pin-btn text-sm leading-none"
@@ -335,5 +347,9 @@
   .pin-btn:disabled {
     cursor: default;
     opacity: 0.5;
+  }
+  .host-badge {
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
   }
 </style>

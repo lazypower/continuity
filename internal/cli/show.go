@@ -5,8 +5,10 @@ import (
 	"fmt"
 	"net/url"
 	"strings"
+	"time"
 
 	"github.com/lazypower/continuity/internal/hooks"
+	"github.com/lazypower/continuity/internal/remote"
 	"github.com/spf13/cobra"
 )
 
@@ -14,6 +16,7 @@ var (
 	showLayer            string
 	showJSON             bool
 	showIncludeRetracted bool
+	showTranscript       bool
 )
 
 var showCmd = &cobra.Command{
@@ -45,6 +48,7 @@ func init() {
 	showCmd.Flags().StringVar(&showLayer, "layer", "all", "Which tier to print: summary, body, detail, or all")
 	showCmd.Flags().BoolVar(&showJSON, "json", false, "Emit machine-readable JSON")
 	showCmd.Flags().BoolVar(&showIncludeRetracted, "include-retracted", false, "Reveal the reason and original content of a retracted memory")
+	showCmd.Flags().BoolVar(&showTranscript, "transcript", false, "Print a local path to the session transcript behind the memory, fetched from throughline if this host lacks it")
 }
 
 func runShow(cmd *cobra.Command, args []string) error {
@@ -65,6 +69,23 @@ func runShow(cmd *cobra.Command, args []string) error {
 	client := hooks.NewCLIClient()
 	if err := client.CheckHealth(); err != nil {
 		return err
+	}
+
+	if showTranscript {
+		data, err := client.Get("/api/memories/transcript?" + url.Values{"uri": {uri}}.Encode())
+		var t struct {
+			Path  string `json:"path"`
+			Error string `json:"error"`
+		}
+		_ = json.Unmarshal(data, &t)
+		if t.Error != "" {
+			return fmt.Errorf("%s", t.Error)
+		}
+		if err != nil {
+			return fmt.Errorf("transcript: %w", err)
+		}
+		fmt.Println(t.Path)
+		return nil
 	}
 
 	params := url.Values{}
@@ -90,6 +111,10 @@ func runShow(cmd *cobra.Command, args []string) error {
 		TombstoneReason string `json:"tombstone_reason"`
 		SupersededBy    string `json:"superseded_by"`
 		Error           string `json:"error"`
+
+		Remote   bool      `json:"remote"`
+		Hostname string    `json:"hostname"`
+		LastSeen time.Time `json:"last_seen"`
 	}
 
 	if getErr != nil {
@@ -187,6 +212,9 @@ func runShow(cmd *cobra.Command, args []string) error {
 		header := fmt.Sprintf("%s [%s]", resp.URI, resp.Category)
 		if resp.Retracted {
 			header += " [retracted]"
+		}
+		if resp.Remote {
+			header += fmt.Sprintf(" [%s, seen %s; that host's view, read-only]", resp.Hostname, remote.Ago(time.Now(), resp.LastSeen))
 		}
 		fmt.Println(header)
 		fmt.Println()

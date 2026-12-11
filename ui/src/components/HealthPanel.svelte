@@ -4,6 +4,7 @@
   import { categoryColors, bandColor, type Category } from '../lib/types';
   import DecayHistogram from './DecayHistogram.svelte';
   import EffectivenessSparkline from './EffectivenessSparkline.svelte';
+  import ThroughlineStatus from './ThroughlineStatus.svelte';
 
   let data = $state<MetricsResponse | null>(null);
   let loading = $state(true);
@@ -116,6 +117,8 @@
         </span>
       </div>
     </div>
+
+    <ThroughlineStatus />
 
     <!-- Hero: decay distribution -->
     <div class="card mb-5">

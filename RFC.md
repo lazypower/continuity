@@ -500,7 +500,8 @@ continuity/
 
 ## 17. What We're NOT Building
 
-- Cloud sync / multi-device (local-first, period)
+- Cloud sync / multi-device sync (local-first, period). Each host's database stays its only authority, and no host ever receives another's memories into it.
+- *Amended:* read-only cross-host search is in scope through throughline, an optional server on the user's own network. A registered host pushes its live memories and transcripts there and searches the other hosts' mirrors; remote hits are labeled by host, never stored locally, and never written back. With no `[throughline]` section in config.toml, nothing changes and no network call is made.
 - Multi-user / team features (single user, single machine)
 - Plugin marketplace packaging (Continuity is a standalone binary that Claude Code hooks call)
 - MCP server (hooks are simpler and sufficient; can add later if needed)
