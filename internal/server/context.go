@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/lazypower/continuity/internal/engine"
+	"github.com/lazypower/continuity/internal/remote"
 	"github.com/lazypower/continuity/internal/store"
 )
 
@@ -338,6 +339,13 @@ func (s *Server) renderContext(currentSessionID, project string, preview bool) s
 		if err == nil && count > 0 {
 			b.WriteString(fmt.Sprintf("\n### Current Session\n%d tool uses recorded this session\n", count))
 		}
+	}
+
+	// Static orientation when registered with throughline (ADR-004): no
+	// network call, nothing from another host.
+	if s.remote != nil && s.remote.Client() != nil {
+		b.WriteString("\n")
+		b.WriteString(remote.Orientation)
 	}
 
 	b.WriteString("</context>")

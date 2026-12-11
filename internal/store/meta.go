@@ -1,6 +1,7 @@
 package store
 
 import (
+	"crypto/rand"
 	"database/sql"
 	"fmt"
 	"time"
@@ -10,6 +11,11 @@ import (
 // vector identity ("model:dims") is stored. The active embedder is reconciled
 // against this at startup so it cannot be silently switched by environment.
 const MetaVectorIdentity = "vector_identity"
+
+// MetaHostID is the mem_meta key holding this database's throughline host_id,
+// a lowercase UUID created on first registration. A wiped database gets a new
+// one; a copied database carries the old one along.
+const MetaHostID = "host_id"
 
 // GetMeta returns the value for a mem_meta key. ok is false when the key is
 // absent (distinct from an empty-string value).
@@ -36,6 +42,27 @@ func (db *DB) SetMeta(key, value string) error {
 		return fmt.Errorf("set meta %q: %w", key, err)
 	}
 	return nil
+}
+
+// HostID returns this database's throughline host_id, creating it on first
+// call. Concurrent first calls agree: the insert is a no-op when another
+// caller got there first, and both read back the stored value.
+func (db *DB) HostID() (string, error) {
+	var b [16]byte
+	if _, err := rand.Read(b[:]); err != nil {
+		return "", fmt.Errorf("generate host_id: %w", err)
+	}
+	b[6] = b[6]&0x0f | 0x40 // version 4
+	b[8] = b[8]&0x3f | 0x80 // RFC 4122 variant
+	candidate := fmt.Sprintf("%x-%x-%x-%x-%x", b[0:4], b[4:6], b[6:8], b[8:10], b[10:16])
+
+	now := time.Now().UnixMilli()
+	if _, err := db.Exec(`INSERT OR IGNORE INTO mem_meta (key, value, updated_at) VALUES (?, ?, ?)`,
+		MetaHostID, candidate, now); err != nil {
+		return "", fmt.Errorf("create host_id: %w", err)
+	}
+	id, _, err := db.GetMeta(MetaHostID)
+	return id, err
 }
 
 // VectorIdentity returns the corpus's declared vector identity, or ok=false if

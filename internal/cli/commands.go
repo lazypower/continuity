@@ -8,9 +8,11 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/lazypower/continuity/internal/engine"
 	"github.com/lazypower/continuity/internal/hooks"
+	"github.com/lazypower/continuity/internal/remote"
 	"github.com/lazypower/continuity/internal/store"
 	"github.com/spf13/cobra"
 )
@@ -72,6 +74,7 @@ func init() {
 	searchCmd.Flags().IntVarP(&searchLimit, "limit", "n", 10, "Maximum number of results")
 	searchCmd.Flags().StringVarP(&searchCategory, "category", "c", "", "Filter by category")
 	searchCmd.Flags().BoolVar(&searchExplain, "explain", false, "Show score decomposition (similarity, relevance) per result")
+	searchCmd.Flags().BoolVar(&searchLocal, "local-only", false, "Search this host only, skipping throughline")
 
 	// Profile flags
 	profileCmd.Flags().BoolVar(&profileVerbose, "verbose", false, "Show all profile and preference nodes")
@@ -97,6 +100,7 @@ var (
 	searchLimit    int
 	searchCategory string
 	searchExplain  bool
+	searchLocal    bool
 )
 
 var searchCmd = &cobra.Command{
@@ -125,6 +129,9 @@ func runSearch(cmd *cobra.Command, args []string) error {
 	if searchSmart {
 		params.Set("mode", "search")
 	}
+	if searchLocal {
+		params.Set("local_only", "true")
+	}
 	if sid := hooks.HarnessSessionID(); sid != "" {
 		params.Set("session_id", sid)
 	}
@@ -146,6 +153,7 @@ func runSearch(cmd *cobra.Command, args []string) error {
 			Similarity float64 `json:"similarity"`
 			Relevance  float64 `json:"relevance"`
 		} `json:"results"`
+		Remote *remote.SearchSection `json:"remote"`
 	}
 	if err := json.Unmarshal(data, &resp); err != nil {
 		return fmt.Errorf("parse response: %w", err)
@@ -153,7 +161,6 @@ func runSearch(cmd *cobra.Command, args []string) error {
 
 	if resp.Count == 0 {
 		fmt.Println("No results found.")
-		return nil
 	}
 
 	// Search prints pointers, not payloads (ADR-001 §2): L0 + URI. Deepening
@@ -171,6 +178,20 @@ func runSearch(cmd *cobra.Command, args []string) error {
 		fmt.Println()
 	}
 
+	// Other hosts' hits follow local ones, under a header naming the hosts
+	// searched; an unreachable throughline is said, never shown as empty.
+	if resp.Remote != nil {
+		now := time.Now()
+		if resp.Count == 0 {
+			fmt.Println()
+		}
+		fmt.Println(resp.Remote.Header(now))
+		for i, h := range resp.Remote.Results {
+			fmt.Printf("%d. %s\n", len(resp.Results)+i+1, h.Line(now))
+			fmt.Printf("   %s [%s]\n", h.L0Abstract, h.Category)
+			fmt.Println()
+		}
+	}
 	return nil
 }
 

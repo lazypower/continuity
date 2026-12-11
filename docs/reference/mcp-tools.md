@@ -74,10 +74,13 @@ Success returns `created: mem://user/preferences/devbox-tooling [preferences]`, 
 | `limit` | integer | no | `10` | Zero or negative becomes `10`. The server caps at `100`. |
 | `category` | string | no | all | Restrict to one category. |
 | `smart` | boolean | no | `false` | `true` selects LLM-assisted search mode. Needs a configured LLM. |
+| `local_only` | boolean | no | `false` | Skip other hosts. Advertised only when this host is registered with throughline. |
 
 Returns **pointers, not bodies** — a numbered list of `[score] uri` with the L0 summary and category. Deepen with `show`. That split is deliberate: search costs nothing, reading a body is a countable act.
 
 `No results found.` when there are no hits.
+
+When this host is registered with throughline, the description gains a sentence saying search covers other hosts, and remote hits follow local ones under a header such as `3 remote results from workstation (seen 2h ago), laptop (seen 3d ago); other hosts' views, read-only`. Each remote line reads `[0.512] workstation (seen 2h ago) mem://@workstation/...`. When throughline is unreachable or rejects this host's token, the header says so in place of the remote hits.
 
 ### show
 
@@ -85,6 +88,11 @@ Returns **pointers, not bodies** — a numbered list of `[score] uri` with the L
 |---|---|---|---|---|
 | `uri` | string | **yes** | — | The `mem://` prefix is optional — it is added automatically. |
 | `include_retracted` | boolean | no | `false` | Reveal a retracted memory's reason and original content. |
+| `transcript` | boolean | no | `false` | Return a local file path to the session transcript behind the memory instead of its text. Advertised only when registered with throughline. |
+
+Remote URIs (`mem://@<host>/...`) are fetched from throughline; the header names the host, when it was last seen, and that the memory is read-only.
+
+With `transcript`, the path is this host's copy when it has one, otherwise throughline's copy downloaded to `~/.cache/continuity/transcripts/`. A large download can outlast the 5-second tool timeout; it still completes, and calling again returns the cached path.
 
 Returns the URI and category, then `## Summary`, `## Body`, and `## Detail` sections. An empty body renders as `(empty)`; an empty detail section is omitted entirely.
 
@@ -169,8 +177,8 @@ MCP tool calls use the 5-second hook timeout, not the 30-second interactive CLI 
 | MCP tool | CLI equivalent |
 |---|---|
 | `remember` | `continuity remember -c <category> -n <name> -s <summary> -b <body> [-d <detail>] [--session <id>] [--acknowledge-retracted]` |
-| `search` | `continuity search <query> [-n <limit>] [-c <category>] [--smart] [--explain]` |
-| `show` | `continuity show <uri> [--include-retracted] [--layer summary\|body\|detail\|all] [--json]` |
+| `search` | `continuity search <query> [-n <limit>] [-c <category>] [--smart] [--explain] [--local-only]` |
+| `show` | `continuity show <uri> [--include-retracted] [--transcript] [--layer summary\|body\|detail\|all] [--json]` |
 | `tree` | `continuity tree [uri] [--include-retracted]` |
 | `profile` | `continuity profile [--verbose]` |
 | `retract` | `continuity retract <uri> --reason "<why>" [--superseded-by <uri>]` |

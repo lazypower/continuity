@@ -135,6 +135,13 @@ func applyKV(cfg *Config, section, key, val string) {
 		if key == "backend" {
 			cfg.Embedder.Backend = val
 		}
+	case "throughline":
+		switch key {
+		case "url":
+			cfg.Throughline.URL = val
+		case "token":
+			cfg.Throughline.Token = val
+		}
 	}
 }
 
@@ -159,68 +166,153 @@ func parseIntStrict(s string) (int, error) {
 }
 
 // SetEmbedderBackend writes (or updates in place) the [embedder].backend key
-// in the config file at path, preserving every other line verbatim. It is the
-// only writer of config.toml today — used exclusively by `continuity embedder
-// use`, the sole migration verb (see EmbedderConfig.Backend's doc comment).
-// Creates the file (and [embedder] section) if absent.
+// in the config file at path, preserving every other line verbatim. Used
+// exclusively by `continuity embedder use`, the sole migration verb (see
+// EmbedderConfig.Backend's doc comment). Creates the file (and [embedder]
+// section) if absent.
 func SetEmbedderBackend(path, backend string) error {
-	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
-		return fmt.Errorf("create config dir: %w", err)
-	}
+	return setKeys(path, "embedder", [][2]string{{"backend", backend}})
+}
 
-	existing, err := os.ReadFile(path)
-	if err != nil && !os.IsNotExist(err) {
-		return fmt.Errorf("read %s: %w", path, err)
-	}
+// SetThroughline writes the [throughline] url and token, preserving every
+// other line verbatim. The file holds a token afterward, so it is left 0600
+// whatever its mode was before.
+func SetThroughline(path, url, token string) error {
+	return setKeys(path, "throughline", [][2]string{{"url", url}, {"token", token}})
+}
 
-	lines := []string{}
-	if len(existing) > 0 {
-		lines = strings.Split(strings.TrimRight(string(existing), "\n"), "\n")
+// RemoveThroughline deletes the [throughline] section, preserving every other
+// line verbatim. A missing file or section is not an error.
+func RemoveThroughline(path string) error {
+	lines, err := readLines(path)
+	if err != nil || lines == nil {
+		return err
 	}
-
-	out := make([]string, 0, len(lines)+3)
+	out := make([]string, 0, len(lines))
 	section := ""
-	wroteKey := false
-	sawEmbedderSection := false
 	for _, line := range lines {
-		trimmed := strings.TrimSpace(line)
-		if strings.HasPrefix(trimmed, "[") && strings.HasSuffix(trimmed, "]") {
-			// Leaving the embedder section without having written the key ->
-			// insert it before this new section header.
-			if section == "embedder" && !wroteKey {
-				out = append(out, fmt.Sprintf("backend = %q", backend))
-				wroteKey = true
+		if name, ok := sectionHeader(line); ok {
+			section = name
+		}
+		if section == "throughline" {
+			continue
+		}
+		out = append(out, line)
+	}
+	for len(out) > 0 && strings.TrimSpace(out[len(out)-1]) == "" {
+		out = out[:len(out)-1]
+	}
+	return writeLines(path, out)
+}
+
+// InsecureTokenFile reports whether the config file at path holds a
+// throughline token while group or others can read it.
+func InsecureTokenFile(path string, cfg Config) bool {
+	if cfg.Throughline.Token == "" {
+		return false
+	}
+	info, err := os.Stat(path)
+	return err == nil && info.Mode().Perm()&0o077 != 0
+}
+
+// setKeys writes each key = "value" into section, updating keys in place and
+// appending missing ones at the end of the section (or a new section at the
+// end of the file). Every other line is preserved verbatim.
+func setKeys(path, target string, kvs [][2]string) error {
+	lines, err := readLines(path)
+	if err != nil {
+		return err
+	}
+	written := map[string]bool{}
+	writeMissing := func(out []string) []string {
+		for _, kv := range kvs {
+			if !written[kv[0]] {
+				out = append(out, fmt.Sprintf("%s = %q", kv[0], kv[1]))
+				written[kv[0]] = true
 			}
-			section = strings.TrimSpace(trimmed[1 : len(trimmed)-1])
-			if section == "embedder" {
-				sawEmbedderSection = true
+		}
+		return out
+	}
+
+	out := make([]string, 0, len(lines)+len(kvs)+2)
+	section := ""
+	sawSection := false
+	for _, line := range lines {
+		if name, ok := sectionHeader(line); ok {
+			// Leaving the target section: add any keys it lacked.
+			if section == target {
+				out = writeMissing(out)
+			}
+			section = name
+			if section == target {
+				sawSection = true
 			}
 			out = append(out, line)
 			continue
 		}
-		if section == "embedder" {
-			if key, _, ok := splitKV(trimmed); ok && key == "backend" {
-				out = append(out, fmt.Sprintf("backend = %q", backend))
-				wroteKey = true
-				continue
+		if section == target {
+			if key, _, ok := splitKV(strings.TrimSpace(line)); ok {
+				replaced := false
+				for _, kv := range kvs {
+					if kv[0] == key {
+						out = append(out, fmt.Sprintf("%s = %q", kv[0], kv[1]))
+						written[key] = true
+						replaced = true
+						break
+					}
+				}
+				if replaced {
+					continue
+				}
 			}
 		}
 		out = append(out, line)
 	}
-	if section == "embedder" && !wroteKey {
-		out = append(out, fmt.Sprintf("backend = %q", backend))
-		wroteKey = true
+	if section == target {
+		out = writeMissing(out)
 	}
-	if !sawEmbedderSection {
+	if !sawSection {
 		if len(out) > 0 {
 			out = append(out, "")
 		}
-		out = append(out, "[embedder]", fmt.Sprintf("backend = %q", backend))
+		out = append(out, "["+target+"]")
+		out = writeMissing(out)
 	}
+	return writeLines(path, out)
+}
 
-	content := strings.Join(out, "\n") + "\n"
+func sectionHeader(line string) (string, bool) {
+	trimmed := strings.TrimSpace(line)
+	if strings.HasPrefix(trimmed, "[") && strings.HasSuffix(trimmed, "]") {
+		return strings.TrimSpace(trimmed[1 : len(trimmed)-1]), true
+	}
+	return "", false
+}
+
+// readLines returns the file's lines, or nil for a missing or empty file.
+func readLines(path string) ([]string, error) {
+	existing, err := os.ReadFile(path)
+	if err != nil && !os.IsNotExist(err) {
+		return nil, fmt.Errorf("read %s: %w", path, err)
+	}
+	if len(existing) == 0 {
+		return nil, nil
+	}
+	return strings.Split(strings.TrimRight(string(existing), "\n"), "\n"), nil
+}
+
+// writeLines writes the config file 0600, creating its directory 0700. The
+// mode is set explicitly because os.WriteFile keeps an existing file's mode.
+func writeLines(path string, lines []string) error {
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		return fmt.Errorf("create config dir: %w", err)
+	}
+	content := strings.Join(lines, "\n") + "\n"
 	if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
 		return fmt.Errorf("write %s: %w", path, err)
+	}
+	if err := os.Chmod(path, 0o600); err != nil {
+		return fmt.Errorf("chmod %s: %w", path, err)
 	}
 	return nil
 }
