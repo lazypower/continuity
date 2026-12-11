@@ -1,4 +1,4 @@
-package engine
+package embed
 
 // decompositionTable maps a precomposed Latin rune to its NFD decomposition
 // (base rune(s) + combining marks), covering Latin-1 Supplement, Latin

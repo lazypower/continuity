@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """gen_model2vec_parity.py — regenerate the model2vec parity fixture.
 
-Generates internal/engine/testdata/model2vec/parity.json from the REAL
+Generates embed/testdata/model2vec/parity.json from the REAL
 model2vec Python package, so the Go WordPiece tokenizer + mean-pooling
 reimplementation can be checked byte-exact against ground truth.
 
 Loads the model int8-quantized (quantize_to="int8"), matching what
-continuity ships (see internal/engine/model2vec_embedder.go): the int8
+continuity ships (see embed/model2vec_embedder.go): the int8
 artifact is 4x smaller than the F32 original with measured-identical
 retrieval quality, because model2vec's int8 quantization uses a single
 per-tensor symmetric scale that cancels out under this embedder's L2
@@ -18,7 +18,7 @@ Usage:
     python3 scripts/gen_model2vec_parity.py
 
 This is an offline, on-demand generator — it is NOT run as part of `go test`.
-The committed fixture (internal/engine/testdata/model2vec/parity.json) is
+The committed fixture (embed/testdata/model2vec/parity.json) is
 what the Go test actually reads, so this script only needs to be re-run if
 the battery of texts changes or the pinned model revision changes.
 """
@@ -57,7 +57,7 @@ BATTERY = [
 def main():
     out_dir = os.path.join(
         os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-        "internal", "engine", "testdata", "model2vec",
+        "embed", "testdata", "model2vec",
     )
     os.makedirs(out_dir, exist_ok=True)
     out_path = os.path.join(out_dir, "parity.json")

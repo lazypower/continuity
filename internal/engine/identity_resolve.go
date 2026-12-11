@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+
+	"github.com/lazypower/continuity/embed"
 )
 
 // EmbedderOptions carries the inputs ResolveEmbedderByIdentity needs to
@@ -71,9 +73,9 @@ func ResolveEmbedderByIdentity(identity string, opts EmbedderOptions) (Embedder,
 		if !ok {
 			return nil, fmt.Errorf("malformed model2vec identity %q: expected \"model2vec:<model>:<dims>\"", identity)
 		}
-		if model != Model2VecModelName {
+		if model != embed.Model2VecModelName {
 			return nil, fmt.Errorf("unknown model2vec model %q in identity %q (this build only supports %q)",
-				model, identity, Model2VecModelName)
+				model, identity, embed.Model2VecModelName)
 		}
 		if _, err := strconv.Atoi(dimsStr); err != nil {
 			return nil, fmt.Errorf("malformed model2vec identity %q: %w", identity, err)
