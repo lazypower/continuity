@@ -83,10 +83,34 @@ func TestReconcilePushesMemoriesAndTranscripts(t *testing.T) {
 	if report.Pushed != 0 || report.TranscriptsQueued != 0 {
 		t.Errorf("idle reconcile = %+v", report)
 	}
+	if st := s.Status(); st.TranscriptsUploaded != 1 || st.TranscriptsPending != 0 {
+		t.Errorf("after an idle pass, status = %+v; want the upload still counted", st)
+	}
 	s = remote.NewSyncer(store[1:2], registered(fake.URL), projects)
 	report, _ = s.Reconcile(context.Background(), true)
 	if report.Dropped != 1 {
 		t.Errorf("retraction reconcile = %+v, want 1 dropped", report)
+	}
+}
+
+func TestReconcileNeverOffersOversizedTranscripts(t *testing.T) {
+	fake := remotetest.New(t)
+	projects := t.TempDir()
+	path := writeTranscript(t, projects, "-Users-me-code-app", sess1, "")
+	// Sparse: the size is what matters, not the bytes on disk.
+	if err := os.Truncate(path, throughline.MaxTranscriptBytes+1); err != nil {
+		t.Fatal(err)
+	}
+	s := remote.NewSyncer(leaves{}, registered(fake.URL), projects)
+	report, err := s.Reconcile(context.Background(), true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if report.TranscriptsQueued != 0 {
+		t.Errorf("an oversized transcript was offered: %+v", report)
+	}
+	if st := s.Status(); st.TranscriptsUploaded != 0 || st.TranscriptsPending != 0 {
+		t.Errorf("status = %+v", st)
 	}
 }
 

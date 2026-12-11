@@ -22,7 +22,7 @@
     <p class="text-xs text-[var(--text-secondary)] mb-3">
       {#if r?.last_reconcile}
         Last reconcile {ago(r.last_reconcile)}: {r.memories} memories mirrored, {r.pushed} pushed, {r.dropped} dropped;
-        {r.transcripts_uploaded} of {r.transcripts_queued} requested transcripts uploaded.
+        {r.transcripts_uploaded} transcripts uploaded since this server started{#if r.transcripts_pending}, {r.transcripts_pending} waiting{/if}.
       {:else}
         Not reconciled since this server started.
       {/if}

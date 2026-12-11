@@ -100,7 +100,7 @@ export interface ThroughlineStatus {
     memories: number;
     pushed: number;
     dropped: number;
-    transcripts_queued: number;
+    transcripts_pending: number;
     transcripts_uploaded: number;
     last_error?: string;
   };

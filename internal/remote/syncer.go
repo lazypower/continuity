@@ -58,8 +58,8 @@ type Status struct {
 	Memories            int       `json:"memories"`
 	Pushed              int       `json:"pushed"`
 	Dropped             int       `json:"dropped"`
-	TranscriptsQueued   int       `json:"transcripts_queued"`
-	TranscriptsUploaded int       `json:"transcripts_uploaded"`
+	TranscriptsPending  int       `json:"transcripts_pending"`  // asked for by throughline, not yet uploaded
+	TranscriptsUploaded int       `json:"transcripts_uploaded"` // since serve started
 	LastError           string    `json:"last_error,omitempty"`
 }
 
@@ -144,7 +144,7 @@ func (s *Syncer) Reconcile(ctx context.Context, upload bool) (Report, error) {
 		st.Registered, st.URL = true, t.URL
 		st.LastReconcile = time.Now()
 		st.Memories, st.Pushed, st.Dropped = report.Memories, report.Pushed, report.Dropped
-		st.TranscriptsQueued = report.TranscriptsQueued
+		st.TranscriptsPending = report.TranscriptsQueued
 		st.LastError = errString(err)
 	})
 	if err != nil || !upload {
@@ -153,7 +153,8 @@ func (s *Syncer) Reconcile(ctx context.Context, upload bool) (Report, error) {
 
 	uploaded, err := s.upload(ctx, client, need)
 	s.setStatus(func(st *Status) {
-		st.TranscriptsUploaded = uploaded
+		st.TranscriptsUploaded += uploaded
+		st.TranscriptsPending = len(need) - uploaded
 		st.LastError = errString(err)
 	})
 	return report, err
@@ -219,6 +220,12 @@ func (s *Syncer) reconcile(ctx context.Context, client *Client) (Report, []strin
 	if err != nil {
 		return report, nil, fmt.Errorf("list transcripts: %w", err)
 	}
+	// The server refuses anything over its limit, so never offer it.
+	for id, size := range sizes {
+		if size > throughline.MaxTranscriptBytes {
+			delete(sizes, id)
+		}
+	}
 	need, err := client.TranscriptManifest(ctx, sizes)
 	if err != nil {
 		return report, nil, err
@@ -227,9 +234,11 @@ func (s *Syncer) reconcile(ctx context.Context, client *Client) (Report, []strin
 	return report, need, nil
 }
 
-// upload sends each needed transcript, skipping ones over the server's
-// limit. It sends exactly the size it measured, so a transcript still being
-// written uploads its current prefix and the next reconcile sends the rest.
+var errTooLarge = errors.New("transcript over the server's limit")
+
+// upload sends each needed transcript and returns how many it sent. It sends
+// exactly the size it measured, so a transcript still being written uploads
+// its current prefix and the next reconcile sends the rest.
 func (s *Syncer) upload(ctx context.Context, client *Client, need []string) (int, error) {
 	uploaded := 0
 	for _, id := range need {
@@ -247,11 +256,15 @@ func (s *Syncer) upload(ctx context.Context, client *Client, need []string) (int
 			if err != nil {
 				return err
 			}
+			// It grew past the limit after the manifest went out.
 			if info.Size() > throughline.MaxTranscriptBytes {
-				return nil
+				return errTooLarge
 			}
 			return client.PutTranscript(ctx, id, io.LimitReader(f, info.Size()), info.Size())
 		}()
+		if errors.Is(err, errTooLarge) {
+			continue
+		}
 		if err != nil {
 			return uploaded, fmt.Errorf("upload transcript %s: %w", id, err)
 		}
