@@ -60,6 +60,66 @@ export interface SearchResponse {
   mode: string;
   count: number;
   results: SearchResult[] | null;
+  // Present only when this host is registered with throughline and the
+  // search was not local_only.
+  remote?: RemoteSearch;
+}
+
+// ── Throughline: other hosts' memories, read-only ────────────────────────────
+
+export interface ThroughlineHost {
+  hostname: string;
+  last_seen: string;
+}
+
+export interface RemoteHit {
+  uri: string;
+  host_id: string;
+  hostname: string;
+  last_seen: string;
+  category: string;
+  l0_abstract: string;
+  score: number;
+  source_session?: string;
+}
+
+// status other than "ok" means other hosts were not searched, not that they
+// hold nothing.
+export interface RemoteSearch {
+  status: 'ok' | 'unreachable' | 'unauthorized' | 'error';
+  error?: string;
+  hosts: ThroughlineHost[];
+  results: RemoteHit[];
+}
+
+export interface ThroughlineStatus {
+  registered: boolean;
+  reconcile?: {
+    url?: string;
+    last_reconcile?: string;
+    memories: number;
+    pushed: number;
+    dropped: number;
+    transcripts_queued: number;
+    transcripts_uploaded: number;
+    last_error?: string;
+  };
+  hosts_status?: string;
+  hosts_error?: string;
+  hosts?: ThroughlineHost[];
+}
+
+// ago renders how long before now an RFC 3339 time was, coarsely.
+export function ago(iso: string | undefined, now: number = Date.now()): string {
+  if (!iso) return 'never';
+  const t = Date.parse(iso);
+  if (Number.isNaN(t) || t <= 0) return 'never';
+  const mins = Math.floor((now - t) / 60000);
+  if (mins < 1) return 'just now';
+  if (mins < 60) return `${mins}m ago`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 48) return `${hours}h ago`;
+  return `${Math.floor(hours / 24)}d ago`;
 }
 
 export interface ProfileNode {
