@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+    branches: [main, throughline]
 
 jobs:
   # Canonical-formatting gate. No UI/npm and no build — gofmt reads source
