@@ -13,14 +13,13 @@ import (
 	"strings"
 	"time"
 	"unicode"
+
+	"github.com/lazypower/continuity/embed"
 )
 
-// Embedder generates vector embeddings for text.
-type Embedder interface {
-	Embed(ctx context.Context, text string) ([]float64, error)
-	Model() string
-	Dimensions() int
-}
+// Embedder generates vector embeddings for text. The interface lives in the
+// public embed package so the model2vec backend can implement it there.
+type Embedder = embed.Embedder
 
 // OllamaEmbedder uses Ollama's embedding API.
 type OllamaEmbedder struct {

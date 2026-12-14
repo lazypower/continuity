@@ -1,4 +1,4 @@
-package engine
+package embed
 
 import (
 	"encoding/binary"

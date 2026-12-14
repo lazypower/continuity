@@ -1,4 +1,4 @@
-package engine
+package embed
 
 import (
 	"context"
@@ -29,7 +29,7 @@ import (
 // Inference is: tokenize (WordPiece, add_special_tokens=false) -> drop [UNK]
 // ids -> mean-pool the surviving rows of the embedding matrix -> L2 normalize.
 // This matches Python's model2vec.StaticModel.encode() exactly (verified
-// against internal/engine/testdata/model2vec/parity.json, generated from the
+// against embed/testdata/model2vec/parity.json, generated from the
 // real package against the int8-quantized model) because potion-retrieval-32M
 // carries no runtime reweighting: its `weights`, `token_mapping`, and
 // `vocabulary_quantization` are all absent, so the matrix is used as-is with
@@ -55,14 +55,14 @@ type Model2VecEmbedder struct {
 // BertNormalizer settings, same "##" prefix, same unk_id, and no runtime
 // reweighting.
 
-// Model2VecModelName is the model this backend is pinned to. Exported so CLI
-// wiring (model dir resolution, doctor, etc.) can reference the same name
-// without hand-copying the string.
+// Model2VecModelName is the model this backend is pinned to. Exported so
+// callers resolving a model directory can reference the same name without
+// hand-copying the string.
 const Model2VecModelName = "potion-retrieval-32M"
 
-// Model returns the corpus-binding model identifier. Combined with
-// Dimensions() via EmbedderIdentity, this becomes
-// "model2vec:potion-retrieval-32M:512" (dims derived from the loaded matrix).
+// Model returns the corpus-binding model identifier, "model2vec:" plus the
+// pinned model name. Callers that bind stored vectors to an embedder combine
+// it with Dimensions() (512 for this model, derived from the loaded matrix).
 func (m *Model2VecEmbedder) Model() string { return "model2vec:" + m.modelName }
 
 // Dimensions returns the embedding width (512 for potion-retrieval-32M),
@@ -167,16 +167,6 @@ func assertNoRuntimeReweighting(modelDir string) error {
 	return nil
 }
 
-// DefaultModel2VecDir returns ~/.continuity/models/<model-name>/, the default
-// on-disk location for downloaded model2vec artifacts.
-func DefaultModel2VecDir() (string, error) {
-	home, err := os.UserHomeDir()
-	if err != nil {
-		return "", fmt.Errorf("resolve home directory: %w", err)
-	}
-	return filepath.Join(home, ".continuity", "models", Model2VecModelName), nil
-}
-
 // model2vecDownloadURLs returns the two artifact URLs this backend downloads
 // from: continuity's own GitHub release, not Hugging Face directly. We host
 // the int8-quantized matrix (~32MB, 4x smaller than the F32 original, with
@@ -190,10 +180,9 @@ func model2vecDownloadURLs() (safetensorsURL, tokenizerURL string) {
 
 // EnsureModel2VecFiles downloads model.safetensors and tokenizer.json into
 // modelDir if either is missing. It is the ONLY place this package performs
-// network I/O, and it is only ever invoked from the model2vec selection path
-// (CONTINUITY_EMBEDDER=model2vec) — never on a plain hashtf/tfidf/ollama run,
-// so choosing model2vec is what triggers the one-time fetch, not merely
-// importing this package.
+// network I/O, and callers invoke it only when model2vec is the selected
+// backend, so choosing model2vec is what triggers the one-time fetch, not
+// merely importing this package.
 //
 // Downloads to a temp file in modelDir first, then renames into place, so a
 // killed/interrupted download can never leave a truncated file that a later
@@ -258,18 +247,4 @@ func downloadToFile(url, dest string) error {
 		return fmt.Errorf("rename %s -> %s: %w", partial, dest, err)
 	}
 	return nil
-}
-
-// NewModel2VecEmbedder ensures the model files are present (downloading on
-// first use) at DefaultModel2VecDir(), then loads them. This is the entry
-// point CLI wiring calls for CONTINUITY_EMBEDDER=model2vec.
-func NewModel2VecEmbedder() (*Model2VecEmbedder, error) {
-	dir, err := DefaultModel2VecDir()
-	if err != nil {
-		return nil, err
-	}
-	if err := EnsureModel2VecFiles(dir); err != nil {
-		return nil, fmt.Errorf("ensure model2vec files: %w", err)
-	}
-	return LoadModel2VecEmbedder(dir)
 }
