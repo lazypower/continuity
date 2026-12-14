@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { fetchSearch } from '../lib/api';
-  import type { SearchResult } from '../lib/types';
+  import { fetchSearch, fetchThroughline } from '../lib/api';
+  import { ago, type RemoteSearch, type SearchResult } from '../lib/types';
   import MemoryCard from './MemoryCard.svelte';
 
   let query = $state('');
@@ -12,6 +12,29 @@
   let loading = $state(false);
   let error = $state('');
   let searched = $state(false);
+  let remote = $state<RemoteSearch | null>(null);
+
+  // Scope is offered only when this host is registered with throughline.
+  let registered = $state(false);
+  let scope = $state<'all' | 'local'>('all');
+  fetchThroughline().then((s) => (registered = s.registered)).catch(() => (registered = false));
+
+  function remoteHeader(r: RemoteSearch): string {
+    switch (r.status) {
+      case 'ok':
+        break;
+      case 'unauthorized':
+        return 'Throughline rejected this host\'s token: other hosts were not searched. Run `continuity register throughline` again.';
+      case 'unreachable':
+        return 'Throughline unreachable: other hosts were not searched.';
+      default:
+        return `Throughline error: other hosts were not searched (${r.error ?? 'unknown'}).`;
+    }
+    if (r.hosts.length === 0) return 'No other hosts registered with throughline.';
+    const hosts = r.hosts.map((h) => `${h.hostname} (seen ${ago(h.last_seen)})`).join(', ');
+    const n = r.results.length;
+    return `${n} remote result${n === 1 ? '' : 's'} from ${hosts}; other hosts' views, read-only`;
+  }
 
   async function doSearch() {
     if (!query.trim()) return;
@@ -19,12 +42,14 @@
     error = '';
     searched = true;
     try {
-      const data = await fetchSearch(query, mode, limit, category || undefined);
+      const data = await fetchSearch(query, mode, limit, category || undefined, scope === 'local');
       results = data.results || [];
       resultCount = data.count;
+      remote = data.remote ?? null;
     } catch (e) {
       error = String(e);
       results = [];
+      remote = null;
     } finally {
       loading = false;
     }
@@ -65,6 +90,16 @@
         <option value={cat}>{cat || 'All categories'}</option>
       {/each}
     </select>
+    {#if registered}
+      <select
+        bind:value={scope}
+        aria-label="Which hosts to search"
+        class="px-3 py-2.5 rounded-lg border border-[var(--border)] bg-[var(--bg-card)] text-[var(--text-primary)] text-sm focus:outline-none focus:border-[var(--color-accent)]"
+      >
+        <option value="all">All hosts</option>
+        <option value="local">This host</option>
+      </select>
+    {/if}
     <button
       onclick={doSearch}
       disabled={loading || !query.trim()}
@@ -93,7 +128,7 @@
     </div>
   {/if}
 
-  {#if searched && !loading && results.length === 0}
+  {#if searched && !loading && results.length === 0 && !remote?.results.length}
     <div class="text-center py-12">
       <p class="text-[var(--text-secondary)] text-sm">No memories match that query.</p>
     </div>
@@ -114,6 +149,26 @@
       </div>
     {/each}
   </div>
+
+  {#if remote && !loading}
+    <p class="text-sm mt-6 mb-3 {remote.status === 'ok' ? 'text-[var(--text-secondary)]' : 'remote-warning'}">
+      {remoteHeader(remote)}
+    </p>
+    <div class="space-y-3">
+      {#each remote.results as hit, i}
+        <div class="fade-in" style="animation-delay: {(results.length + i) * 50}ms">
+          <MemoryCard
+            uri={hit.uri}
+            category={hit.category}
+            l0_abstract={hit.l0_abstract}
+            score={hit.score}
+            host={hit.hostname}
+            lastSeen={hit.last_seen}
+          />
+        </div>
+      {/each}
+    </div>
+  {/if}
 </div>
 
 <style>
@@ -124,6 +179,10 @@
   .search-btn:hover:not(:disabled) {
     background: var(--color-accent-dim);
     box-shadow: 0 0 16px rgba(212, 168, 67, 0.2);
+  }
+
+  .remote-warning {
+    color: var(--color-events);
   }
 
   .loading-dots {

@@ -1,6 +1,6 @@
 import type {
   TreeResponse, SearchResponse, ProfileResponse, HealthResponse, MetricsResponse,
-  PinnedResponse, ContextResponse,
+  PinnedResponse, ContextResponse, ThroughlineStatus,
 } from './types';
 
 const BASE = '/api';
@@ -48,10 +48,16 @@ export function fetchSearch(
   mode: 'find' | 'search' = 'find',
   limit: number = 10,
   category?: string,
+  localOnly: boolean = false,
 ): Promise<SearchResponse> {
   const params = new URLSearchParams({ q: query, mode, limit: String(limit) });
   if (category) params.set('category', category);
+  if (localOnly) params.set('local_only', 'true');
   return get(`/search?${params}`);
+}
+
+export function fetchThroughline(): Promise<ThroughlineStatus> {
+  return get('/throughline');
 }
 
 export function fetchProfile(): Promise<ProfileResponse> {

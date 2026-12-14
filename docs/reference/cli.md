@@ -61,6 +61,8 @@ Two commands share a name and are easy to confuse:
 | [`uninstall-service`](#install-service--uninstall-service) | Remove the service | yes | no |
 | [`mcp`](#mcp) | Run the MCP server on stdio | yes (via its tools) | yes |
 | [`hook <event>`](#hook) | Handle a Claude Code hook event | yes | yes |
+| [`register throughline <url> <token>`](#register-throughline--unregister-throughline) | Join a throughline server for cross-host search | yes (config.toml) | no |
+| [`unregister throughline`](#register-throughline--unregister-throughline) | Leave throughline; search goes local only | yes (config.toml) | no |
 
 **Aliases:** `doctor` also answers to `diagnose`. `show` also answers to `get`
 and `cat`.
@@ -149,9 +151,17 @@ memory's body, run `continuity show` on the address.
 | `-c`, `--category <name>` | *(none)* | Restrict to one category. |
 | `--smart` | `false` | LLM-assisted search instead of plain vector similarity. Requires a configured LLM provider. |
 | `--explain` | `false` | Print the score decomposition per result. **Advanced.** |
+| `--local-only` | `false` | Skip other hosts when registered with throughline. |
 
 Read-only. Searching does not mark memories as used and does not affect their
 relevance.
+
+When this host is registered with throughline, hits from other hosts follow the
+local ones under a header naming each host searched and when it last checked
+in, for example `3 remote results from workstation (seen 2h ago); other hosts'
+views, read-only`. Remote addresses look like `mem://@workstation/...`. If
+throughline can't be reached or rejects this host, the header says so: other
+hosts were not searched, which is not the same as finding nothing.
 
 If the active embedder does not match what the corpus was built with, search
 returns an error rather than nonsense results. See
@@ -175,6 +185,10 @@ it is added for you.
 | `--layer <tier>` | `all` | One of `all`, `summary`, `body`, `detail`. Anything else is rejected. |
 | `--json` | `false` | Emit the server's JSON response instead of formatted text. |
 | `--include-retracted` | `false` | Reveal a retracted memory's reason text and original content. |
+| `--transcript` | `false` | Print a local path to the session transcript behind the memory instead of the memory. This host's copy is used if present; otherwise throughline's copy is downloaded to `~/.cache/continuity/transcripts/`. |
+
+Remote addresses (`mem://@<host>/...`) are fetched from throughline and marked
+read-only in the header.
 
 **Changes data — mildly.** Opening a memory is the one action Continuity counts
 as *use*: it resets that memory's relevance to full and records a `deepened`
@@ -557,6 +571,33 @@ Register it in `.mcp.json`:
 ```
 
 **Changes data** through the tools it exposes. See [MCP tools](mcp-tools.md).
+
+---
+
+### `register throughline` / `unregister throughline`
+
+```
+continuity register throughline <url> <enrollment-token> [--hostname <name>]
+continuity unregister throughline
+```
+
+Throughline is an optional server that mirrors each registered host's live
+memories and session transcripts so every host can search the others. It never
+writes into this host's database.
+
+`register` creates this database's `host_id` if absent, trades the enrollment
+token for a host API token, and writes `[throughline]` (URL and API token) to
+`~/.continuity/config.toml` with mode 0600, only after the server confirms. The
+enrollment token is not stored. If `continuity serve` is running it reconciles
+at once and prints what it pushed; otherwise it reconciles when it next starts.
+Afterward `serve` reconciles every 15 minutes and after each session ends.
+Running `register` again is the recovery for anything that went wrong.
+
+`unregister` removes the `[throughline]` section. Search is local only from the
+next call; the server keeps this host's mirror until it is forgotten there.
+
+Register machines, not sessions: ephemeral hosts (CI runners, scratch VMs) would
+each leave a dead mirror.
 
 ---
 

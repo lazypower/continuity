@@ -34,7 +34,8 @@ const (
 	// PathTranscripts + session_id. The body is the raw JSONL file.
 	PathTranscripts = "/v1/transcripts/"
 
-	// PathHosts takes GET and returns a HostsResponse.
+	// PathHosts takes GET and returns a HostsResponse listing every other
+	// registered host; the caller is left out, as it is from search.
 	PathHosts = "/v1/hosts"
 
 	// PathSearch takes a SearchRequest and returns a SearchResponse.

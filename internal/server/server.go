@@ -11,11 +11,17 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/lazypower/continuity/internal/buildinfo"
 	"github.com/lazypower/continuity/internal/engine"
+	"github.com/lazypower/continuity/internal/remote"
 	"github.com/lazypower/continuity/internal/store"
 )
 
 // Server is the continuity HTTP API server.
 type Server struct {
+	// remote connects to throughline; nil or unregistered means off.
+	remote          *remote.Syncer
+	projectsDir     string // Claude Code transcripts, for show(transcript)
+	transcriptCache string // where throughline's transcript copies land
+
 	db      *store.DB
 	engine  *engine.Engine
 	router  chi.Router
@@ -146,6 +152,11 @@ func (s *Server) routes() {
 		r.Post("/memories/pin", s.handlePin)
 		r.Post("/memories/unpin", s.handleUnpin)
 		r.Get("/memories/pinned", s.handleListPinned)
+		r.Get("/memories/transcript", s.handleTranscript)
+
+		// Throughline: cross-host search status and register's reconcile.
+		r.Get("/throughline", s.handleThroughlineStatus)
+		r.Post("/throughline/reconcile", s.handleThroughlineReconcile)
 	})
 
 	// Serve embedded UI at all non-API paths

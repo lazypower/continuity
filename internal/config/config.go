@@ -14,7 +14,21 @@ type Config struct {
 	LLM        LLMConfig        `toml:"llm"`
 	Extraction ExtractionConfig `toml:"extraction"`
 	Embedder   EmbedderConfig   `toml:"embedder"`
+
+	// Throughline is the optional cross-host search registration. Absent
+	// means off: no network call is ever attempted.
+	Throughline ThroughlineConfig `toml:"throughline"`
 }
+
+// ThroughlineConfig is written by `continuity register throughline` and
+// removed by `continuity unregister throughline`.
+type ThroughlineConfig struct {
+	URL   string `toml:"url"`
+	Token string `toml:"token"`
+}
+
+// Registered reports whether this host is registered with throughline.
+func (t ThroughlineConfig) Registered() bool { return t.URL != "" && t.Token != "" }
 
 type ServerConfig struct {
 	Bind string `toml:"bind"`

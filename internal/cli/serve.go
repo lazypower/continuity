@@ -15,6 +15,7 @@ import (
 	"github.com/lazypower/continuity/internal/config"
 	"github.com/lazypower/continuity/internal/engine"
 	"github.com/lazypower/continuity/internal/llm"
+	"github.com/lazypower/continuity/internal/remote"
 	"github.com/lazypower/continuity/internal/server"
 	"github.com/lazypower/continuity/internal/store"
 	"github.com/spf13/cobra"
@@ -184,6 +185,29 @@ func runServe(cmd *cobra.Command, args []string) error {
 				"default (unmeasured usefulness, non-provenance-distinguishable writes). "+
 				"Unset %s to return to the default.\n", envServeExtractionAuto)
 	}
+
+	// Throughline: the syncer reads [throughline] from config.toml on every
+	// use, so register and unregister take effect without a restart. While
+	// the section is absent nothing touches the network.
+	if cfgPath, err := config.Path(); err == nil && config.InsecureTokenFile(cfgPath, cfg) {
+		fmt.Fprintf(os.Stderr,
+			"warning: %s holds a throughline token and is readable by group or others; run `chmod 600 %s`\n",
+			cfgPath, cfgPath)
+	}
+	projectsDir, err := remote.ClaudeProjectsDir()
+	if err != nil {
+		return err
+	}
+	transcriptCache, err := remote.TranscriptCacheDir()
+	if err != nil {
+		return err
+	}
+	syncer := remote.NewSyncer(db, remote.LoadSettings, projectsDir)
+	srv.SetThroughline(syncer, projectsDir, transcriptCache)
+	if cfg.Throughline.Registered() {
+		fmt.Fprintf(os.Stderr, "  throughline: %s\n", cfg.Throughline.URL)
+	}
+
 	addr := cfg.ListenAddr()
 
 	httpServer := &http.Server{
@@ -245,6 +269,10 @@ func runServe(cmd *cobra.Command, args []string) error {
 	// Daily metrics rollup: snapshot health buckets + cumulative access on a
 	// timer so the Memory Health trend lines accrue. Read-only against memories;
 	// it only writes the metrics_daily ledger. Stops on shutdown.
+	syncCtx, stopSync := context.WithCancel(context.Background())
+	defer stopSync()
+	go syncer.Run(syncCtx, remote.ReconcileInterval)
+
 	rollupStop := make(chan struct{})
 	go func() {
 		if err := db.RollupDailySnapshot(); err != nil {
@@ -278,6 +306,7 @@ func runServe(cmd *cobra.Command, args []string) error {
 	}()
 
 	<-done
+	stopSync()
 	close(rollupStop)
 	close(retentionStop)
 	fmt.Fprintln(os.Stderr, "\nshutting down...")

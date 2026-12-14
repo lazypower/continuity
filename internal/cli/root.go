@@ -37,4 +37,6 @@ func init() {
 	rootCmd.AddCommand(mcpCmd)
 	rootCmd.AddCommand(embedderCmd)
 	rootCmd.AddCommand(pruneCmd)
+	rootCmd.AddCommand(registerCmd)
+	rootCmd.AddCommand(unregisterCmd)
 }

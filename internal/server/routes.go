@@ -14,7 +14,9 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/lazypower/continuity/internal/engine"
+	"github.com/lazypower/continuity/internal/remote"
 	"github.com/lazypower/continuity/internal/store"
+	"github.com/lazypower/continuity/throughline"
 )
 
 // encodeJSON writes v as a JSON response body, logging an encode failure rather
@@ -121,6 +123,10 @@ func (s *Server) handleEndSession(w http.ResponseWriter, r *http.Request) {
 		log.Printf("end session: %v", err)
 		jsonError(w, "internal error", http.StatusInternalServerError)
 		return
+	}
+	// A finished session is new transcript and maybe new memories to push.
+	if s.remote != nil {
+		s.remote.Trigger()
 	}
 
 	w.Header().Set("Content-Type", "application/json")
@@ -342,6 +348,11 @@ func (s *Server) handleGetMemory(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	includeRetracted := r.URL.Query().Get("include_retracted") == "true"
+
+	if throughline.IsQualifiedURI(uri) {
+		s.handleShowRemote(w, r, uri)
+		return
+	}
 
 	node, err := s.db.GetNodeByURI(uri)
 	if err != nil {
@@ -701,6 +712,7 @@ func (s *Server) handleSearch(w http.ResponseWriter, r *http.Request) {
 	}
 
 	category := r.URL.Query().Get("category")
+	localOnly := r.URL.Query().Get("local_only") == "true"
 
 	if s.engine == nil || s.engine.Embedder == nil {
 		w.Header().Set("Content-Type", "application/json")
@@ -727,6 +739,15 @@ func (s *Server) handleSearch(w http.ResponseWriter, r *http.Request) {
 
 	ctx, cancel := context.WithTimeout(r.Context(), 60*time.Second)
 	defer cancel()
+
+	// Other hosts' hits are fetched alongside local search and appended
+	// after it; they are never stored and never reranked.
+	remoteCh := make(chan *remote.SearchSection, 1)
+	if localOnly {
+		remoteCh <- nil
+	} else {
+		go func() { remoteCh <- s.searchRemote(ctx, query, category, limit) }()
+	}
 
 	var results []engine.SearchResult
 	var err error
@@ -776,13 +797,18 @@ func (s *Server) handleSearch(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	w.Header().Set("Content-Type", "application/json")
-	err = json.NewEncoder(w).Encode(map[string]any{
+	resp := map[string]any{
 		"query":   query,
 		"mode":    mode,
 		"count":   len(out),
 		"results": out,
-	})
+	}
+	if remoteHits := <-remoteCh; remoteHits != nil {
+		resp["remote"] = remoteHits
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	err = json.NewEncoder(w).Encode(resp)
 
 	// Exposure telemetry AFTER the response write, for results actually
 	// returned to the caller — and only those (smart-mode subquery candidates
