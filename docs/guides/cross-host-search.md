@@ -37,16 +37,20 @@ What does not change:
 
 Registering sends the throughline server:
 
-- every live memory, including your relational profile;
-- every Claude Code session transcript on this host, including sessions from
-  before you registered and sessions no memory refers to (transcripts over
-  256 MiB are skipped);
-- the query text of searches that cover other hosts;
-- this host's name and ID.
+- your live memories, including your relational profile;
+- your Claude Code session transcripts, including sessions from before you
+  registered and sessions no memory refers to (transcripts over 256 MiB are
+  skipped);
+- the query text and result limit of searches that cover other hosts, and the
+  URI or session ID of anything you open from another host;
+- the bookkeeping sync needs: this host's name and ID, memory URIs,
+  categories, content hashes, update times and source session IDs, and
+  transcript session IDs and sizes.
 
 Transcripts can contain anything you or your agent typed or read, secrets
-included. With an `http://` URL, all of this, and the host token, travel in
-cleartext. Run throughline somewhere you trust with that, and read its
+included. With an `http://` URL, all of this travels in cleartext, along with
+the enrollment token at registration and the host token on every request.
+Run throughline somewhere you trust with that, and read its
 [hardening guide](https://github.com/lazypower/throughline/blob/main/docs/hardening.md)
 before exposing its port.
 
