@@ -30,13 +30,13 @@ What does not change:
 - **Nothing is written into this host's database.** Remote hits are read on
   demand and never stored locally. To correct another host's memory, write a
   local one.
-- **Only live memories leave.** Retracted memories are not pushed, and a
-  retraction drops the memory from this host's mirror on the next reconcile.
+- **Retracted memories are not pushed.** A retraction drops the memory from
+  this host's mirror on the next reconcile.
 - **Unregistered means off.** With no `[throughline]` section in
   `~/.continuity/config.toml`, continuity makes no network call to throughline.
 
-Registering sends your memories and full session transcripts to the throughline
-server. Transcripts can contain anything you or your agent typed or read,
+Registering sends your live memories, your session transcripts, and the query text of
+searches that cover other hosts to the throughline server. Transcripts over 256 MiB are skipped. Transcripts can contain anything you or your agent typed or read,
 secrets included. Run throughline somewhere you trust with that, and read its
 [hardening guide](https://github.com/lazypower/throughline/blob/main/docs/hardening.md)
 before exposing its port.
