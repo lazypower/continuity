@@ -35,9 +35,18 @@ What does not change:
 - **Unregistered means off.** With no `[throughline]` section in
   `~/.continuity/config.toml`, continuity makes no network call to throughline.
 
-Registering sends your live memories, your session transcripts, and the query text of
-searches that cover other hosts to the throughline server. Transcripts over 256 MiB are skipped. Transcripts can contain anything you or your agent typed or read,
-secrets included. Run throughline somewhere you trust with that, and read its
+Registering sends the throughline server:
+
+- every live memory, including your relational profile;
+- every Claude Code session transcript on this host, including sessions from
+  before you registered and sessions no memory refers to (transcripts over
+  256 MiB are skipped);
+- the query text of searches that cover other hosts;
+- this host's name and ID.
+
+Transcripts can contain anything you or your agent typed or read, secrets
+included. With an `http://` URL, all of this, and the host token, travel in
+cleartext. Run throughline somewhere you trust with that, and read its
 [hardening guide](https://github.com/lazypower/throughline/blob/main/docs/hardening.md)
 before exposing its port.
 
