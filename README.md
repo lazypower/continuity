@@ -66,6 +66,7 @@ minutes: **[Getting started →](docs/getting-started/install.md)**
 | [Operators guide](docs/README.md#2-run-it-day-to-day--15-minutes) | What gets remembered, configuration, search backends, maintenance |
 | [Upgrading](docs/upgrading.md) | **Read before upgrading** — some releases delete data |
 | [Troubleshooting](docs/guides/troubleshooting.md) | Symptom → cause → fix |
+| [Cross-host search](docs/guides/cross-host-search.md) | Search memories from your other machines through throughline (optional) |
 | [Reference](docs/README.md#reference) | Every command, setting, endpoint, and file |
 | [Advanced](docs/README.md#3-understand-it-deeply--engineers) | Architecture and internals |
 
