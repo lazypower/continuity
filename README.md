@@ -25,6 +25,10 @@ you've already solved — all gone. You re-explain yourself. Again.
 Continuity fixes this. It captures what happened, what was learned, and how you
 work, then injects that context into future sessions automatically.
 
+Working on several machines? [throughline](https://github.com/lazypower/throughline),
+an optional sibling server, adds cross-host search: each machine's agent can
+search what the others remember.
+
 ## What it remembers
 
 - **How you work** — feedback style, autonomy level, corrections given. A

@@ -41,6 +41,9 @@ secrets included. Run throughline somewhere you trust with that, and read its
 [hardening guide](https://github.com/lazypower/throughline/blob/main/docs/hardening.md)
 before exposing its port.
 
+What the server keeps, who can read it, and what removing a host deletes are in
+throughline's [data-flow page](https://github.com/lazypower/throughline/blob/main/docs/data-flow.md).
+
 ## Register a host
 
 On the throughline server, print the enrollment token:
