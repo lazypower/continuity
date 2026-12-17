@@ -599,6 +599,8 @@ next call; the server keeps this host's mirror until it is forgotten there.
 Register machines, not sessions: ephemeral hosts (CI runners, scratch VMs) would
 each leave a dead mirror.
 
+Walkthrough and failure modes: [Cross-host search](../guides/cross-host-search.md).
+
 ---
 
 ### `hook`
