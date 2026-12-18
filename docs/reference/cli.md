@@ -593,8 +593,11 @@ at once and prints what it pushed; otherwise it reconciles when it next starts.
 Afterward `serve` reconciles every 15 minutes and after each session ends.
 Running `register` again is the recovery for anything that went wrong.
 
-`unregister` removes the `[throughline]` section. Search is local only from the
-next call; the server keeps this host's mirror until it is forgotten there.
+`unregister` removes the `[throughline]` section, then deletes the cache of
+transcripts fetched from other hosts (`~/.cache/continuity/transcripts/`). This
+host's own transcripts are untouched. Search is local only from the next call;
+the server keeps this host's mirror and uploaded transcripts until it is
+forgotten there.
 
 Register machines, not sessions: ephemeral hosts (CI runners, scratch VMs) would
 each leave a dead mirror.
