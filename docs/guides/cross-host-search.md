@@ -190,7 +190,7 @@ continuity unregister throughline
 ```
 
 ```
-Unregistered from throughline; search is local only. Removed ~/.cache/continuity/transcripts. The server keeps this host's mirror until `throughline forget` runs there.
+Unregistered from throughline; search is local only. Removed /home/you/.cache/continuity/transcripts. The server keeps this host's mirror until `throughline forget` runs there.
 ```
 
 This removes the `[throughline]` section from `config.toml`, then deletes the
