@@ -5,41 +5,41 @@
       "last_modified": "2026-11-29T13:33:18Z",
       "resolved": "github:NixOS/nixpkgs/d9479961b0aad699cf4ab2f6b5b4d8751dabeaea?lastModified=1795959198&narHash=sha256-HunDlGCH5bjca3BHwRWYAEysLtHazGhqteeKXWH04Pk%3D"
     },
-    "go@1.27.4": {
-      "last_modified": "2026-11-28T20:25:06Z",
-      "resolved": "github:NixOS/nixpkgs/9de57ddbd4f8f6001f08020a2db0187e2e499888#go",
+    "go@1.27.5": {
+      "last_modified": "2026-12-26T05:38:13Z",
+      "resolved": "github:NixOS/nixpkgs/dc6ea0273c338051f4e9a3cbfc6f6525e1a04aa0#go",
       "source": "devbox-search",
-      "version": "1.27.4",
+      "version": "1.27.5",
       "systems": {
         "aarch64-darwin": {
           "outputs": [
             {
               "name": "out",
-              "path": "/nix/store/qrmxnhas12vyy551rv07zcwi6w91jykx-go-1.27.4",
+              "path": "/nix/store/w5sypmzc5qqyhrrj5gil50vvmcay7i04-go-1.27.5",
               "default": true
             }
           ],
-          "store_path": "/nix/store/qrmxnhas12vyy551rv07zcwi6w91jykx-go-1.27.4"
+          "store_path": "/nix/store/w5sypmzc5qqyhrrj5gil50vvmcay7i04-go-1.27.5"
         },
         "aarch64-linux": {
           "outputs": [
             {
               "name": "out",
-              "path": "/nix/store/aaa80c8sj82cqbjr0k185w3d793fk97z-go-1.27.4",
+              "path": "/nix/store/ksi9adcwxrmrqcpspdy1qs8z1ax8zm56-go-1.27.5",
               "default": true
             }
           ],
-          "store_path": "/nix/store/aaa80c8sj82cqbjr0k185w3d793fk97z-go-1.27.4"
+          "store_path": "/nix/store/ksi9adcwxrmrqcpspdy1qs8z1ax8zm56-go-1.27.5"
         },
         "x86_64-linux": {
           "outputs": [
             {
               "name": "out",
-              "path": "/nix/store/94mdpmz6bvm0mib9db3b2shbf4dlzlzf-go-1.27.4",
+              "path": "/nix/store/b68ap3lrflsjwqshb0y3g7i64a2mi8rp-go-1.27.5",
               "default": true
             }
           ],
-          "store_path": "/nix/store/94mdpmz6bvm0mib9db3b2shbf4dlzlzf-go-1.27.4"
+          "store_path": "/nix/store/b68ap3lrflsjwqshb0y3g7i64a2mi8rp-go-1.27.5"
         }
       }
     },
