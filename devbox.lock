@@ -2,8 +2,8 @@
   "lockfile_version": "1",
   "packages": {
     "github:NixOS/nixpkgs/nixpkgs-unstable": {
-      "last_modified": "2026-11-29T13:33:18Z",
-      "resolved": "github:NixOS/nixpkgs/d9479961b0aad699cf4ab2f6b5b4d8751dabeaea?lastModified=1795959198&narHash=sha256-HunDlGCH5bjca3BHwRWYAEysLtHazGhqteeKXWH04Pk%3D"
+      "last_modified": "2026-12-26T05:38:13Z",
+      "resolved": "github:NixOS/nixpkgs/dc6ea0273c338051f4e9a3cbfc6f6525e1a04aa0?lastModified=1798263493&narHash=sha256-Xzd94Vb2UCVgPn2bCJ3LAsga%2BoRiIb8%2Fd8sUdNqcZNY%3D"
     },
     "go@1.27.5": {
       "last_modified": "2026-12-26T05:38:13Z",
@@ -83,8 +83,8 @@
       }
     },
     "sqlite@3.54.1": {
-      "last_modified": "2026-12-15T06:00:05Z",
-      "resolved": "github:NixOS/nixpkgs/082643466abda56ec087bdb1279e1e1777d9c5ca#sqlite",
+      "last_modified": "2026-12-26T05:38:13Z",
+      "resolved": "github:NixOS/nixpkgs/dc6ea0273c338051f4e9a3cbfc6f6525e1a04aa0#sqlite",
       "source": "devbox-search",
       "version": "3.54.1",
       "systems": {
@@ -92,90 +92,90 @@
           "outputs": [
             {
               "name": "bin",
-              "path": "/nix/store/0i5a66ys0i9kxjvp3gljs3lx5f6s0qdh-sqlite-3.54.1-bin",
+              "path": "/nix/store/p1nhv0vq9z0vb47mq998rkjj52bgp5fs-sqlite-3.54.1-bin",
               "default": true
             },
             {
               "name": "man",
-              "path": "/nix/store/mg70jyy2gcy3yj8sk9pz8cq3r4by1qq0-sqlite-3.54.1-man",
+              "path": "/nix/store/0hj9hx2qkn7qs05s57gbr1n215ck8gsk-sqlite-3.54.1-man",
               "default": true
             },
             {
               "name": "dev",
-              "path": "/nix/store/mgr2g9d124x6acz0sry7m83lix7alhhd-sqlite-3.54.1-dev"
+              "path": "/nix/store/5l0gm5bz1a8izi05ga2nwa0pd8kqbb57-sqlite-3.54.1-dev"
             },
             {
               "name": "doc",
-              "path": "/nix/store/d7scs04974pm5631zrjkr8pfwdnvkr14-sqlite-3.54.1-doc"
+              "path": "/nix/store/2d53x73f3rmycwvgz6hl95yml249w612-sqlite-3.54.1-doc"
             },
             {
               "name": "out",
-              "path": "/nix/store/4z852ls75wryn1ngv1wz99vfidx1m7ic-sqlite-3.54.1"
+              "path": "/nix/store/zn9sa088r63ai838i0437dc2x202zj1z-sqlite-3.54.1"
             }
           ],
-          "store_path": "/nix/store/0i5a66ys0i9kxjvp3gljs3lx5f6s0qdh-sqlite-3.54.1-bin"
+          "store_path": "/nix/store/p1nhv0vq9z0vb47mq998rkjj52bgp5fs-sqlite-3.54.1-bin"
         },
         "aarch64-linux": {
           "outputs": [
             {
               "name": "bin",
-              "path": "/nix/store/7mvknbshzgl0cyz99w8hyni155zlsm0q-sqlite-3.54.1-bin",
+              "path": "/nix/store/a1x8cl0w2xdj1zbwl3dnikgqpdccv4b1-sqlite-3.54.1-bin",
               "default": true
             },
             {
               "name": "man",
-              "path": "/nix/store/jwasxd45acj78ln4p7i2yabzn96vcn0v-sqlite-3.54.1-man",
+              "path": "/nix/store/7fi7yz8g8h0mc1mbjm0q02y7h91dkmhm-sqlite-3.54.1-man",
               "default": true
             },
             {
               "name": "debug",
-              "path": "/nix/store/0w2fnhb7bahdbc5wd9dfz057p9xhi8h5-sqlite-3.54.1-debug"
+              "path": "/nix/store/id8mca8s86379f3771w48a0nbyv8q0xb-sqlite-3.54.1-debug"
             },
             {
               "name": "dev",
-              "path": "/nix/store/zdqzf8k15d16v22pzmn3d30fxz1nfd83-sqlite-3.54.1-dev"
+              "path": "/nix/store/pbfbg5g56fkmakp252dsy7vrvwf1ppga-sqlite-3.54.1-dev"
             },
             {
               "name": "doc",
-              "path": "/nix/store/b85yw8vr7h9laqwi2wyqfxsrckl3wb2i-sqlite-3.54.1-doc"
+              "path": "/nix/store/qzl9jfiiq6nva7hbb2p1gqj618qyqvlb-sqlite-3.54.1-doc"
             },
             {
               "name": "out",
-              "path": "/nix/store/jzvdys689fp1c8v4fl9yksl8rp9n9p51-sqlite-3.54.1"
+              "path": "/nix/store/xfhkx3ahhgyc4m3n6ky8n5k8gl1z3a00-sqlite-3.54.1"
             }
           ],
-          "store_path": "/nix/store/7mvknbshzgl0cyz99w8hyni155zlsm0q-sqlite-3.54.1-bin"
+          "store_path": "/nix/store/a1x8cl0w2xdj1zbwl3dnikgqpdccv4b1-sqlite-3.54.1-bin"
         },
         "x86_64-linux": {
           "outputs": [
             {
               "name": "bin",
-              "path": "/nix/store/9f2bbh7xad0hv7yawy2yzhbgc85hkc99-sqlite-3.54.1-bin",
+              "path": "/nix/store/sd9msf21knpj16svk25k8vay0bi7l671-sqlite-3.54.1-bin",
               "default": true
             },
             {
               "name": "man",
-              "path": "/nix/store/my20yicggi56s86d69i6yypfm4isfiz8-sqlite-3.54.1-man",
+              "path": "/nix/store/abkcz6c341wqv0cz14n75v4wrm5yprm9-sqlite-3.54.1-man",
               "default": true
             },
             {
               "name": "debug",
-              "path": "/nix/store/yamci617aaab1mx4w8aqm4lhqp6i0frx-sqlite-3.54.1-debug"
+              "path": "/nix/store/hjbk2jkd18d902b5kzdymqlhwj00582f-sqlite-3.54.1-debug"
             },
             {
               "name": "dev",
-              "path": "/nix/store/v8zncgj163gw9760psha1a34l2jafgcr-sqlite-3.54.1-dev"
+              "path": "/nix/store/ps2rbmyx4l15883npadfz6bv8w54r3aj-sqlite-3.54.1-dev"
             },
             {
               "name": "doc",
-              "path": "/nix/store/mpi69ycw97flrkrqp3kmpwrfyvwg1k0b-sqlite-3.54.1-doc"
+              "path": "/nix/store/crcqmgilqsgyi5r9hgy4knry02sg87a4-sqlite-3.54.1-doc"
             },
             {
               "name": "out",
-              "path": "/nix/store/jbsdxp9ad8mrkfxjrbqxnqgl9fkd00hv-sqlite-3.54.1"
+              "path": "/nix/store/nrhwkwqz8r2agr2bl9z0l8zc9nnlnwdj-sqlite-3.54.1"
             }
           ],
-          "store_path": "/nix/store/9f2bbh7xad0hv7yawy2yzhbgc85hkc99-sqlite-3.54.1-bin"
+          "store_path": "/nix/store/sd9msf21knpj16svk25k8vay0bi7l671-sqlite-3.54.1-bin"
         }
       }
     }
