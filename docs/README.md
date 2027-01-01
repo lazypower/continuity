@@ -35,6 +35,11 @@ which sends that content to Anthropic the same way Claude Code does. You can
 point it at a local model instead, or run without one; capture, search and
 browsing all keep working. See [Configuration](guides/configuration.md).
 
+**Cross-host search is opt-in.** If you register a host with a
+[throughline](guides/cross-host-search.md) server you run, that host pushes its
+live memories and session transcripts there. Unregistered hosts make no such
+connection.
+
 **Continuity does not read your whole session and decide what to keep.** That
 behavior exists but is **off by default**. Memories are created when your agent
 deliberately writes one, or when you use a phrase like "remember this".
@@ -64,6 +69,7 @@ deliberately writes one, or when you use a phrase like "remember this".
 Read these when you need them, not in order:
 
 - [Troubleshooting](guides/troubleshooting.md) — symptom, cause, fix
+- [Cross-host search](guides/cross-host-search.md) - search other machines' memories through throughline
 - [Upgrading](upgrading.md) — **read before every upgrade**; some delete data
 
 ### 3. Understand it deeply — engineers
