@@ -43,8 +43,9 @@ Register machines, not sessions: an ephemeral host leaves a dead mirror.`,
 var unregisterCmd = &cobra.Command{
 	Use:   "unregister throughline",
 	Short: "Stop using throughline on this host",
-	Long: `Remove the [throughline] section from config.toml. Search goes back to local
-only at once. The server keeps this host's mirror until ` + "`throughline forget`" + ` runs there.`,
+	Long: `Remove the [throughline] section from config.toml and the transcript cache
+(~/.cache/continuity/transcripts). Search goes back to local only at once.
+Transcripts under Claude Code's projects directory are not touched. The server keeps this host's mirror until ` + "`throughline forget`" + ` runs there.`,
 	Args: func(cmd *cobra.Command, args []string) error {
 		if len(args) != 1 || args[0] != "throughline" {
 			return fmt.Errorf("usage: continuity unregister throughline")
@@ -126,6 +127,15 @@ func runUnregister(cmd *cobra.Command, args []string) error {
 	if err := config.RemoveThroughline(cfgPath); err != nil {
 		return err
 	}
-	fmt.Println("Unregistered from throughline; search is local only. The server keeps this host's mirror until `throughline forget` runs there.")
+	cacheDir, err := remote.TranscriptCacheDir()
+	if err != nil {
+		return err
+	}
+	// RemoveAll treats an absent directory as success. Local transcripts under
+	// the projects dir are never touched.
+	if err := os.RemoveAll(cacheDir); err != nil {
+		return fmt.Errorf("remove transcript cache %s: %w", cacheDir, err)
+	}
+	fmt.Printf("Unregistered from throughline; search is local only. Removed %s. The server keeps this host's mirror until `throughline forget` runs there.\n", cacheDir)
 	return nil
 }

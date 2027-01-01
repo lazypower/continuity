@@ -190,21 +190,25 @@ continuity unregister throughline
 ```
 
 ```
-Unregistered from throughline; search is local only. The server keeps this host's mirror until `throughline forget` runs there.
+Unregistered from throughline; search is local only. Removed /home/you/.cache/continuity/transcripts. The server keeps this host's mirror until `throughline forget` runs there.
 ```
 
-This removes the `[throughline]` section from `config.toml`. Search is local
-only from the next call, and the reconcile loop stops pushing.
+This removes the `[throughline]` section from `config.toml`, then deletes the
+transcript cache at `~/.cache/continuity/transcripts`, which holds the copies
+of other hosts' transcripts you downloaded. Search is local only from the next
+call, and the reconcile loop stops pushing. Transcripts under Claude Code's
+projects directory are never touched, and a missing cache is not an error.
 
 The host's token and mirror stay on the server. To remove them, on the
 throughline server:
 
 ```bash
 throughline revoke <host> --data-dir /var/lib/throughline   # token stops working; mirror stays searchable
-throughline forget <host> --data-dir /var/lib/throughline   # mirror and its memories removed
+throughline forget <host> --data-dir /var/lib/throughline   # mirror, memories and uploaded transcripts removed
 ```
 
-`forget` leaves transcripts the host uploaded in place.
+`forget` removes the transcripts the host uploaded. Unregistering removes only
+this machine's local cache of downloaded transcripts.
 
 ## When something goes wrong
 
